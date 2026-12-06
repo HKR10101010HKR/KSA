@@ -1,340 +1,81 @@
---// V25 | KSA | 11 Dec 7:50 Makkah | ينقص حتى لو مو متصل
---// القفل ثابت ما يتغير ابدا
-
-local TARGET = 1797007800 -- 11 ديسمبر 2026 الساعة 7:50 مساء مكة
+--// K | 907 | ينفتح 11 ديسمبر 1 الظهر - ينتقل كل 0.23
 local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
-local PathfindingService = game:GetService("PathfindingService")
 local LocalPlayer = Players.LocalPlayer
-
---// ===== 1. القفل + العدّاد =====
-local function GetRemaining()
-    return TARGET - os.time()
-end
-
-local function FormatTime(sec)
-    if sec <= 0 then return "مفتوح!" end
-    local d = math.floor(sec / 86400)
-    local h = math.floor((sec % 86400) / 3600)
-    local m = math.floor((sec % 3600) / 60)
-    local s = sec % 60
-    return string.format("%d يوم : %02d ساعة : %02d دقيقة : %02d ثانية", d, h, m, s)
-end
-
--- واجهة القفل
-local LockGui = Instance.new("ScreenGui")
-LockGui.Name = "KSALock"
-LockGui.ResetOnSpawn = false
-LockGui.Parent = game.CoreGui
-
-local LockFrame = Instance.new("Frame")
-LockFrame.Size = UDim2.new(0, 380, 0, 200)
-LockFrame.Position = UDim2.new(0.5, -190, 0.5, -100)
-LockFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
-LockFrame.BorderSizePixel = 0
-LockFrame.Parent = LockGui
-Instance.new("UICorner", LockFrame).CornerRadius = UDim.new(0, 16)
-
-local LockTitle = Instance.new("TextLabel")
-LockTitle.Size = UDim2.new(1, 0, 0, 50)
-LockTitle.BackgroundTransparency = 1
-LockTitle.Text = "🔒 KSA - V25"
-LockTitle.TextColor3 = Color3.fromRGB(255,255,255)
-LockTitle.TextScaled = true
-LockTitle.Font = Enum.Font.GothamBold
-LockTitle.Parent = LockFrame
-
-local LockTimer = Instance.new("TextLabel")
-LockTimer.Size = UDim2.new(1, -20, 0, 60)
-LockTimer.Position = UDim2.new(0, 10, 0, 60)
-LockTimer.BackgroundTransparency = 1
-LockTimer.TextColor3 = Color3.fromRGB(0, 255, 150)
-LockTimer.TextScaled = true
-LockTimer.Font = Enum.Font.GothamBold
-LockTimer.Parent = LockFrame
-
-local LockInfo = Instance.new("TextLabel")
-LockInfo.Size = UDim2.new(1, -20, 0, 40)
-LockInfo.Position = UDim2.new(0, 10, 0, 130)
-LockInfo.BackgroundTransparency = 1
-LockInfo.Text = "يفتح 11 ديسمبر 7:50 مساء مكة\nالوقت ينقص حتى لو مو متصل"
-LockInfo.TextColor3 = Color3.fromRGB(200,200,200)
-LockInfo.TextScaled = true
-LockInfo.Font = Enum.Font.Gotham
-LockInfo.Parent = LockFrame
-
---// اذا لسا ما جا الوقت، وقف هنا ولا تشغل اي شي
-if os.time() < TARGET then
-    task.spawn(function()
-        while os.time() < TARGET do
-            LockTimer.Text = FormatTime(GetRemaining())
-            task.wait(1)
-        end
-        LockGui:Destroy()
-    end)
-    -- ننتظر لين يفتح
-    repeat task.wait(1) until os.time() >= TARGET
-end
-LockGui:Destroy()
-
---// ===== 2. من هنا يبدأ السكربت الحقيقي بعد الفتح =====
-local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "KSAV25"
-ScreenGui.ResetOnSpawn = false
-ScreenGui.Parent = game.CoreGui
-
-local Main = Instance.new("Frame")
-Main.Size = UDim2.new(0, 340, 0, 380)
-Main.Position = UDim2.new(0.5, -170, 0.5, -190)
-Main.BackgroundColor3 = Color3.fromRGB(18, 18, 25)
-Main.BorderSizePixel = 0
-Main.Parent = ScreenGui
-Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 14)
-
-local function MakeLabel(txt, y, size)
-    local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, -20, 0, size)
-    l.Position = UDim2.new(0, 10, 0, y)
-    l.BackgroundTransparency = 1
-    l.Text = txt
-    l.TextColor3 = Color3.fromRGB(255,255,255)
-    l.TextScaled = true
-    l.Font = Enum.Font.GothamBold
-    l.Parent = Main
-    return l
-end
-
-local function MakeButton(txt, y, color)
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, -20, 0, 45)
-    b.Position = UDim2.new(0, 10, 0, y)
-    b.BackgroundColor3 = color
-    b.Text = txt
-    b.TextColor3 = Color3.fromRGB(255,255,255)
-    b.TextScaled = true
-    b.Font = Enum.Font.GothamBold
-    b.Parent = Main
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
-    return b
-end
-
-MakeLabel("🌴 KSA - V25", 10, 35)
-
---// ===== 3. زر بيع تلقائي - مصلح =====
-local AutoSell = false
-local SellBtn = MakeButton("بيع تلقائي: متوقف ❌", 55, Color3.fromRGB(200, 50, 50))
-
-local function GetBagFull()
-    -- حاول تكشف الشنطة من الـ GUI حق اللعبة
-    -- اذا ما لقيته، يرجع false عشان ما يبيع غلط
-    local gui = LocalPlayer:FindFirstChild("PlayerGui")
-    if not gui then return false end
-    -- هنا نحط كشف عام: اذا الشنطة فل، اللعبة عادة تطلع 100% او Full
-    -- نعتمد على الـ Backpack / قيمة Inventory اذا موجودة
-    return false
-end
-
-local function DoSell()
-    -- اضغط زر البيع في اللعبة - غير اسم الزر حسب لعبتك اذا اختلف
-    local gui = LocalPlayer.PlayerGui
-    for _, v in pairs(gui:GetDescendants()) do
-        if v:IsA("TextButton") and (v.Text:lower():find("sell") or v.Text:find("بيع")) then
-            pcall(function() v:Activate() end)
-        end
-    end
-    -- اذا اللعبة فيها Remote للبيع، فعله هنا
-    local remotes = game.ReplicatedStorage:GetDescendants()
-    for _, r in pairs(remotes) do
-        if r:IsA("RemoteEvent") and r.Name:lower():find("sell") then
-            pcall(function() r:FireServer() end)
-        end
-    end
-end
-
-SellBtn.MouseButton1Click:Connect(function()
-    AutoSell = not AutoSell
-    if AutoSell then
-        SellBtn.Text = "بيع تلقائي: شغال ✅"
-        SellBtn.BackgroundColor3 = Color3.fromRGB(0, 180, 90)
-    else
-        SellBtn.Text = "بيع تلقائي: متوقف ❌"
-        SellBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
-    end
-end)
-
---// ===== 4. خيارين تحت زر البيع =====
-MakeLabel("اختر طريقة الشغل:", 115, 25)
-
-local Mode = "تسلق نخلة" -- الافتراضي
-local ModeBtn1 = MakeButton("✅ تسلق نخلة", 145, Color3.fromRGB(0, 150, 255))
-local ModeBtn2 = MakeButton("إزالة السلالم", 195, Color3.fromRGB(80, 80, 90))
-
-local function UpdateModeUI()
-    if Mode == "تسلق نخلة" then
-        ModeBtn1.Text = "✅ تسلق نخلة"
-        ModeBtn1.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
-        ModeBtn2.Text = "إزالة السلالم"
-        ModeBtn2.BackgroundColor3 = Color3.fromRGB(80, 80, 90)
-    else
-        ModeBtn1.Text = "تسلق نخلة"
-        ModeBtn1.BackgroundColor3 = Color3.fromRGB(80, 80, 90)
-        ModeBtn2.Text = "✅ إزالة السلالم"
-        ModeBtn2.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
-    end
-end
-
-ModeBtn1.MouseButton1Click:Connect(function() Mode = "تسلق نخلة" UpdateModeUI() end)
-ModeBtn2.MouseButton1Click:Connect(function() Mode = "إزالة السلالم" UpdateModeUI() end)
-
---// ===== 5. دوال النخلة =====
-local function GetChar()
-    return LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
-end
-
-local function GoTo(pos)
-    local char = GetChar()
-    local hrp = char:FindFirstChild("HumanoidRootPart")
-    if not hrp then return end
-    local tween = TweenService:Create(hrp, TweenInfo.new((hrp.Position - pos).Magnitude / 25, Enum.EasingStyle.Linear), {CFrame = CFrame.new(pos)})
-    tween:Play()
-    tween.Completed:Wait()
-end
-
-local function FindSmallPalm()
-    -- يدور على اقرب نخلة صغيرة / وسط
-    local best, bestDist = nil, math.huge
-    local char = GetChar()
-    local hrp = char:FindFirstChild("HumanoidRootPart")
-    if not hrp then return nil end
-    for _, v in pairs(workspace:GetDescendants()) do
-        if v:IsA("Model") and (v.Name:lower():find("palm") or v.Name:find("نخلة") or v.Name:lower():find("date")) then
-            local primary = v.PrimaryPart or v:FindFirstChildWhichIsA("BasePart")
-            if primary then
-                local sizeY = v:GetExtentsSize().Y
-                -- اهم شي: صغيرة وسط شوي، مو كبيرة مرة
-                if sizeY > 8 and sizeY < 28 then
-                    local d = (primary.Position - hrp.Position).Magnitude
-                    if d < bestDist then bestDist = d best = v end
-                end
-            end
-        end
-    end
-    return best
-end
-
-local function PressBag()
-    -- يضغط زر الشنطة
-    local gui = LocalPlayer.PlayerGui
-    for _, v in pairs(gui:GetDescendants()) do
-        if v:IsA("TextButton") or v:IsA("ImageButton") then
-            if v.Name:lower():find("bag") or v.Name:lower():find("backpack") or v.Name:find("شنطة") then
-                pcall(function() v:Activate() end)
-                task.wait(0.5)
-                return true
-            end
-        end
-    end
-    -- اذا ما فيه زر، جرب زر E
-    return false
-end
-
-local function ClimbPalm(palm)
-    if not palm then return end
-    local primary = palm.PrimaryPart or palm:FindFirstChildWhichIsA("BasePart")
-    if not primary then return end
-    -- روح عند النخلة
-    GoTo(primary.Position + Vector3.new(2, 0, 2))
-    task.wait(0.5)
-    -- اضغط شنطة واتسلق
-    PressBag()
-    task.wait(0.5)
-    local char = GetChar()
-    local hrp = char:FindFirstChild("HumanoidRootPart")
-    if hrp then
-        -- اطلع فوق النخلة
-        local topPos = primary.Position + Vector3.new(0, palm:GetExtentsSize().Y + 2, 0)
-        local tween = TweenService:Create(hrp, TweenInfo.new(2, Enum.EasingStyle.Linear), {CFrame = CFrame.new(topPos)})
-        tween:Play()
-        tween.Completed:Wait()
-    end
-    task.wait(0.5)
-    -- اقطف تمر - اضغط كل ازرار القطف القريبة
-    for _, v in pairs(workspace:GetDescendants()) do
-        if v:IsA("ProximityPrompt") then
-            local dist = (v.Parent:GetPivot().Position - primary.Position).Magnitude
-            if dist < 20 then pcall(function() fireproximityprompt(v) end) end
-        end
-    end
-    task.wait(1)
-end
-
-local function DoLadderMode()
-    -- 1. روح عند السلالم وشيلها
-    local ladder = nil
-    for _, v in pairs(workspace:GetDescendants()) do
-        if v.Name:lower():find("ladder") or v.Name:find("سلم") then
-            ladder = v break
-        end
-    end
-    if ladder then
-        local part = ladder:IsA("Model") and (ladder.PrimaryPart or ladder:FindFirstChildWhichIsA("BasePart")) or ladder
-        if part then GoTo(part.Position + Vector3.new(2,0,2)) end
-        task.wait(0.5)
-        -- اضغط E / Prompt لاخذ السلم
-        for _, p in pairs(workspace:GetDescendants()) do
-            if p:IsA("ProximityPrompt") then
-                pcall(function() fireproximityprompt(p) end)
-            end
-        end
-        task.wait(0.5)
-    end
-    -- 2. روح عند نخلة صغيرة وسط وحط السلم
-    local palm = FindSmallPalm()
-    if palm then
-        local primary = palm.PrimaryPart or palm:FindFirstChildWhichIsA("BasePart")
-        GoTo(primary.Position + Vector3.new(3,0,3))
-        task.wait(0.5)
-        -- حط السلم (اضغط زر وضع)
-        PressBag()
-        task.wait(0.5)
-        ClimbPalm(palm)
-    end
-end
-
---// ===== 6. زر تشغيل =====
-local Running = false
-local StartBtn = MakeButton("ابدأ الشغل ▶️", 260, Color3.fromRGB(0, 200, 100))
-local StatusLabel = MakeLabel("الحالة: واقف", 315, 25)
-
-StartBtn.MouseButton1Click:Connect(function()
-    Running = not Running
-    if Running then
-        StartBtn.Text = "إيقاف ⏹️"
-        StatusLabel.Text = "الحالة: شغال - " .. Mode
-        task.spawn(function()
-            while Running do
-                local palm = FindSmallPalm()
-                if Mode == "تسلق نخلة" then
-                    StatusLabel.Text = "الحالة: رايح للنخلة 🌴"
-                    if palm then ClimbPalm(palm) end
-                else
-                    StatusLabel.Text = "الحالة: اجيب السلالم 🪜"
-                    DoLadderMode()
-                end
-                -- اذا البيع التلقائي شغال، يبيع بعد كل نخلة
-                if AutoSell then
-                    StatusLabel.Text = "الحالة: يبيع... 💰"
-                    DoSell()
-                end
-                StatusLabel.Text = "الحالة: يكمل مهماته..."
-                task.wait(2)
-            end
-            StatusLabel.Text = "الحالة: واقف"
-        end)
-    else
-        StartBtn.Text = "ابدأ الشغل ▶️"
-        StatusLabel.Text = "الحالة: واقف"
-    end
-end)
-
-print("KSA V25 Loaded - Opens 11 Dec 7:50 Makkah")
+local RunService = game:GetService("RunService")
+local VirtualUser = game:GetService("VirtualUser")
+local UNLOCK_TIME = os.time({year=2026, month=12, day=11, hour=13, min=0, sec=0})
+local function GetTimeLeft() local left = UNLOCK_TIME - os.time() if left < 0 then left = 0 end local days = math.floor(left / 86400) local hours = math.floor((left % 86400) / 3600) local mins = math.floor((left % 3600) / 60) local secs = left % 60 return left, days, hours, mins, secs end
+if game.CoreGui:FindFirstChild("K_LOCK") then game.CoreGui.K_LOCK:Destroy() end
+if game.CoreGui:FindFirstChild("K") then game.CoreGui.K:Destroy() end
+local LockGui = Instance.new("ScreenGui") LockGui.Name="K_LOCK" LockGui.ResetOnSpawn=false LockGui.Parent=game.CoreGui
+local LockMain = Instance.new("Frame") LockMain.Size=UDim2.new(0,600,0,380) LockMain.Position=UDim2.new(0.5,-300,0.5,-190) LockMain.BackgroundColor3=Color3.fromRGB(8,25,45) LockMain.BorderSizePixel=0 LockMain.Active=true LockMain.Draggable=true LockMain.Parent=LockGui Instance.new("UICorner",LockMain).CornerRadius=UDim.new(0,20) local LS=Instance.new("UIStroke",LockMain) LS.Color=Color3.fromRGB(0,200,255) LS.Thickness=3
+local LockTitle = Instance.new("TextLabel") LockTitle.Size=UDim2.new(1,0,0,70) LockTitle.Position=UDim2.new(0,0,0,20) LockTitle.BackgroundTransparency=1 LockTitle.Text="K 🔒" LockTitle.TextColor3=Color3.fromRGB(0,220,255) LockTitle.TextScaled=true LockTitle.Font=Enum.Font.GothamBlack LockTitle.Parent=LockMain
+local LockSub = Instance.new("TextLabel") LockSub.Size=UDim2.new(1,-40,0,30) LockSub.Position=UDim2.new(0,20,0,90) LockSub.BackgroundTransparency=1 LockSub.Text="مقفل - ينفتح 11 ديسمبر 1 الظهر" LockSub.TextColor3=Color3.new(1,1,1) LockSub.TextScaled=true LockSub.Font=Enum.Font.GothamBold LockSub.Parent=LockMain
+local TimerLabel = Instance.new("TextLabel") TimerLabel.Size=UDim2.new(1,-40,0,80) TimerLabel.Position=UDim2.new(0,20,0,130) TimerLabel.BackgroundColor3=Color3.fromRGB(15,40,70) TimerLabel.Text="..." TimerLabel.TextColor3=Color3.fromRGB(0,255,180) TimerLabel.TextScaled=true TimerLabel.Font=Enum.Font.GothamBlack TimerLabel.Parent=LockMain Instance.new("UICorner",TimerLabel).CornerRadius=UDim.new(0,16)
+local LockDesc = Instance.new("TextLabel") LockDesc.Size=UDim2.new(1,-40,0,60) LockDesc.Position=UDim2.new(0,20,0,220) LockDesc.BackgroundTransparency=1 LockDesc.Text="الموقت ينقص حتى لو طلعت\nارجع 11 ديسمبر 1 الظهر بينفتح لحاله" LockDesc.TextColor3=Color3.fromRGB(200,240,255) LockDesc.TextScaled=true LockDesc.Font=Enum.Font.Gotham LockDesc.TextWrapped=true LockDesc.Parent=LockMain
+local LockBy = Instance.new("TextLabel") LockBy.Size=UDim2.new(1,0,0,30) LockBy.Position=UDim2.new(0,0,0,300) LockBy.BackgroundTransparency=1 LockBy.Text="907 ✨" LockBy.TextColor3=Color3.fromRGB(180,240,255) LockBy.TextScaled=true LockBy.Font=Enum.Font.GothamBold LockBy.Parent=LockMain
+local unlocked = false
+task.spawn(function() while not unlocked do local left, d, h, m, s = GetTimeLeft() if left <= 0 then TimerLabel.Text = "انفتح! 🎉" unlocked = true task.wait(1) LockGui:Destroy() break else TimerLabel.Text = string.format("باقي: %d يوم - %02d:%02d:%02d", d, h, m, s) end task.wait(1) end end)
+while os.time() < UNLOCK_TIME do task.wait(1) end
+if LockGui.Parent then LockGui:Destroy() end
+if game.CoreGui:FindFirstChild("K") then game.CoreGui.K:Destroy() end
+local Gui = Instance.new("ScreenGui") Gui.Name="K" Gui.ResetOnSpawn=false Gui.Parent=game.CoreGui
+getgenv().KSA_Save=getgenv().KSA_Save or {Weigh=nil,Empty=nil} local Save=getgenv().KSA_Save
+getgenv().KSA_AFK=getgenv().KSA_AFK or false
+local DISCORD_LINK="https://discord.gg/p4PNAtz52"
+local SEED_SPEED = 350
+local TELEPORT_DELAY = 0.23
+local Main=Instance.new("Frame") Main.Size=UDim2.new(0,720,0,500) Main.Position=UDim2.new(0.5,-360,0.5,-250) Main.BackgroundColor3=Color3.fromRGB(8,25,45) Main.BorderSizePixel=0 Main.Active=true Main.Draggable=true Main.Parent=Gui Instance.new("UICorner",Main).CornerRadius=UDim.new(0,20) local SM=Instance.new("UIStroke",Main) SM.Color=Color3.fromRGB(0,200,255) SM.Thickness=3 SM.Transparency=0.2
+local HideBtn=Instance.new("TextButton") HideBtn.Size=UDim2.new(0,35,0,35) HideBtn.Position=UDim2.new(1,-85,0,10) HideBtn.BackgroundColor3=Color3.fromRGB(255,170,0) HideBtn.Text="-" HideBtn.TextColor3=Color3.new(1,1,1) HideBtn.TextScaled=true HideBtn.Font=Enum.Font.GothamBold HideBtn.Parent=Main Instance.new("UICorner",HideBtn).CornerRadius=UDim.new(0,10)
+local Mini=Instance.new("TextButton") Mini.Size=UDim2.new(0,60,0,60) Mini.Position=UDim2.new(0,20,0,200) Mini.BackgroundColor3=Color3.fromRGB(0,20,30) Mini.Text="K" Mini.TextColor3=Color3.fromRGB(0,255,180) Mini.TextScaled=true Mini.Font=Enum.Font.GothamBlack Mini.Visible=false Mini.Active=true Mini.Draggable=true Mini.Parent=Gui Instance.new("UICorner",Mini).CornerRadius=UDim.new(0,15) local MS=Instance.new("UIStroke",Mini) MS.Color=Color3.fromRGB(0,255,180) MS.Thickness=3
+HideBtn.MouseButton1Click:Connect(function() Main.Visible=false Mini.Visible=true end) Mini.MouseButton1Click:Connect(function() Mini.Visible=false Main.Visible=true end)
+local Title=Instance.new("TextLabel") Title.Size=UDim2.new(0,300,0,70) Title.Position=UDim2.new(0.5,-80,0,-10) Title.BackgroundTransparency=1 Title.Text="K" Title.TextColor3=Color3.fromRGB(0,220,255) Title.TextScaled=true Title.Font=Enum.Font.GothamBlack Title.Parent=Main
+local Sub=Instance.new("TextLabel") Sub.Size=UDim2.new(0,300,0,20) Sub.Position=UDim2.new(0.5,-80,0,55) Sub.BackgroundTransparency=1 Sub.Text="🌴 V1.0 | 907 | 0.23" Sub.TextColor3=Color3.fromRGB(180,240,255) Sub.TextScaled=true Sub.Font=Enum.Font.GothamBold Sub.Parent=Main
+local Close=Instance.new("TextButton") Close.Size=UDim2.new(0,35,0,35) Close.Position=UDim2.new(1,-45,0,10) Close.BackgroundColor3=Color3.fromRGB(255,60,60) Close.Text="X" Close.TextColor3=Color3.new(1,1,1) Close.TextScaled=true Close.Font=Enum.Font.GothamBold Close.Parent=Main Instance.new("UICorner",Close).CornerRadius=UDim.new(0,10) Close.MouseButton1Click:Connect(function() Gui:Destroy() end)
+local Left=Instance.new("Frame") Left.Size=UDim2.new(0,210,0,390) Left.Position=UDim2.new(0,15,0,90) Left.BackgroundColor3=Color3.fromRGB(10,35,60) Left.BorderSizePixel=0 Left.Parent=Main Instance.new("UICorner",Left).CornerRadius=UDim.new(0,16)
+local Right=Instance.new("Frame") Right.Size=UDim2.new(0,460,0,390) Right.Position=UDim2.new(0,240,0,90) Right.BackgroundColor3=Color3.fromRGB(5,20,40) Right.BorderSizePixel=0 Right.Parent=Main Instance.new("UICorner",Right).CornerRadius=UDim.new(0,16)
+local RightTitle=Instance.new("TextLabel") RightTitle.Size=UDim2.new(1,-20,0,40) RightTitle.Position=UDim2.new(0,10,0,10) RightTitle.BackgroundTransparency=1 RightTitle.Text="K 🌴" RightTitle.TextColor3=Color3.new(1,1,1) RightTitle.TextScaled=true RightTitle.Font=Enum.Font.GothamBold RightTitle.Parent=Right
+local RightDesc=Instance.new("TextLabel") RightDesc.Size=UDim2.new(1,-20,0,60) RightDesc.Position=UDim2.new(0,10,0,55) RightDesc.BackgroundTransparency=1 RightDesc.Text="اختر قسم من اليسار" RightDesc.TextColor3=Color3.fromRGB(200,240,255) RightDesc.TextScaled=true RightDesc.Font=Enum.Font.Gotham RightDesc.TextWrapped=true RightDesc.Parent=Right
+local StatusLabel=Instance.new("TextLabel") StatusLabel.Size=UDim2.new(1,-20,0,30) StatusLabel.Position=UDim2.new(0,10,0,120) StatusLabel.BackgroundTransparency=1 StatusLabel.Text="الحالة: واقف" StatusLabel.TextColor3=Color3.fromRGB(0,255,150) StatusLabel.TextScaled=true StatusLabel.Font=Enum.Font.GothamBold StatusLabel.Parent=Right
+local Content=Instance.new("Frame") Content.Size=UDim2.new(1,-20,0,220) Content.Position=UDim2.new(0,10,0,155) Content.BackgroundTransparency=1 Content.Parent=Right
+local function ClearContent() for _,v in pairs(Content:GetChildren()) do v:Destroy() end end
+local function MakeToggle(parent,txt,y,defaultOn,onChange) local state=defaultOn or false local Row=Instance.new("Frame") Row.Size=UDim2.new(1,0,0,50) Row.Position=UDim2.new(0,0,0,y) Row.BackgroundColor3=Color3.fromRGB(15,40,70) Row.BorderSizePixel=0 Row.Parent=parent Instance.new("UICorner",Row).CornerRadius=UDim.new(0,12) local Lbl=Instance.new("TextLabel") Lbl.Size=UDim2.new(1,-90,0,50) Lbl.Position=UDim2.new(0,10,0,0) Lbl.BackgroundTransparency=1 Lbl.Text=txt Lbl.TextColor3=Color3.new(1,1,1) Lbl.TextScaled=true Lbl.Font=Enum.Font.GothamBold Lbl.TextXAlignment=Enum.TextXAlignment.Left Lbl.Parent=Row local ToggleBg=Instance.new("TextButton") ToggleBg.Size=UDim2.new(0,70,0,32) ToggleBg.Position=UDim2.new(1,-80,0.5,-16) ToggleBg.BackgroundColor3=state and Color3.fromRGB(0,200,100) or Color3.fromRGB(140,140,140) ToggleBg.Text="" ToggleBg.AutoButtonColor=false ToggleBg.Parent=Row Instance.new("UICorner",ToggleBg).CornerRadius=UDim.new(0,16) local Circle=Instance.new("Frame") Circle.Size=UDim2.new(0,26,0,26) Circle.Position=state and UDim2.new(1,-29,0.5,-13) or UDim2.new(0,3,0.5,-13) Circle.BackgroundColor3=Color3.new(1,1,1) Circle.BorderSizePixel=0 Circle.Parent=ToggleBg Instance.new("UICorner",Circle).CornerRadius=UDim.new(0,13) local function SetState(ns,call) state=ns ToggleBg.BackgroundColor3=state and Color3.fromRGB(0,200,100) or Color3.fromRGB(140,140,140) Circle.Position=state and UDim2.new(1,-29,0.5,-13) or UDim2.new(0,3,0.5,-13) if call~=false and onChange then onChange(state) end end ToggleBg.MouseButton1Click:Connect(function() SetState(not state) end) return {Set=SetState,Get=function() return state end} end
+local function MakeSmallBtn(parent,txt,y,color,func) local b=Instance.new("TextButton") b.Size=UDim2.new(1,0,0,38) b.Position=UDim2.new(0,0,0,y) b.BackgroundColor3=color b.Text=txt b.TextColor3=Color3.new(1,1,1) b.TextScaled=true b.Font=Enum.Font.GothamBold b.Parent=parent Instance.new("UICorner",b).CornerRadius=UDim.new(0,10) b.MouseButton1Click:Connect(func) return b end
+local function MakeLeftButton(txt,y,color) local b=Instance.new("TextButton") b.Size=UDim2.new(1,-20,0,48) b.Position=UDim2.new(0,10,0,y) b.BackgroundColor3=color b.Text=txt b.TextColor3=Color3.new(1,1,1) b.TextScaled=true b.Font=Enum.Font.GothamBold b.Parent=Left Instance.new("UICorner",b).CornerRadius=UDim.new(0,12) return b end
+local BtnAbout=MakeLeftButton("📜  تعريف",10,Color3.fromRGB(0,130,220)) local BtnSeeds=MakeLeftButton("🌰  بذور",66,Color3.fromRGB(0,130,220)) local BtnFarm=MakeLeftButton("🌱  زرع / بيع",122,Color3.fromRGB(0,170,90)) local Btn4=MakeLeftButton("🔒  قريباً 4",178,Color3.fromRGB(60,80,110)) local Btn5=MakeLeftButton("🔒  قريباً 5",234,Color3.fromRGB(60,80,110)) local Btn6=MakeLeftButton("🔒  قريباً 6",290,Color3.fromRGB(60,80,110))
+local AutoSellOn=false local ClimbMode="ladder" local SeedActive=nil local NoclipOn=false local SEARCH_RADIUS=25000 local AFKOn=getgenv().KSA_AFK
+local function GetChar() return LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait() end
+local function GetHRP() local c=GetChar() return c:FindFirstChild("HumanoidRootPart") end
+local function GetHum() local c=GetChar() return c:FindFirstChild("Humanoid") end
+local function GetBag() for _,v in pairs(LocalPlayer.PlayerGui:GetDescendants()) do if v:IsA("TextLabel") then local cur,max=v.Text:match("(%d+)%s*/%s*(%d+)") if cur and max then local c,m=tonumber(cur),tonumber(max) if m>=20 and m<=5000 then return c,m end end end end return nil,nil end
+local function IsInCar() local hum=GetHum() if hum and hum.SeatPart then return true end for _,v in pairs(LocalPlayer.PlayerGui:GetDescendants()) do if v:IsA("TextLabel") and (v.Text:find("قيادة") or v.Text:find("بنزين") or v.Text:find("المكابح")) then return true end end return false end
+local function ExitCar() local hum=GetHum() local hrp=GetHRP() if hum then hum.Sit=false hum.Jump=true end task.wait(0.3) if hrp then hrp.CFrame=hrp.CFrame+Vector3.new(10,2,10) end if hum then hum.Sit=false hum.Jump=true end task.wait(0.5) end
+task.spawn(function() while Gui.Parent do if SeedActive and IsInCar() then ExitCar() end task.wait(1) end end)
+local AFKConn=nil local function SetAFK(on) AFKOn=on getgenv().KSA_AFK=on if on then if AFKConn then AFKConn:Disconnect() end AFKConn=LocalPlayer.Idled:Connect(function() VirtualUser:CaptureController() VirtualUser:ClickButton2(Vector2.new(0,0)) end) StatusLabel.Text="AFK شغال ✅" else if AFKConn then AFKConn:Disconnect() AFKConn=nil end StatusLabel.Text="AFK طافي" end end
+if AFKOn then SetAFK(true) end
+local function SetSpeed() local hum=GetHum() if hum then hum.WalkSpeed=SEED_SPEED end end
+LocalPlayer.CharacterAdded:Connect(function(char) char:WaitForChild("Humanoid") task.wait(0.5) if SeedActive then SetSpeed() end end)
+task.spawn(function() while Gui.Parent do if SeedActive then SetSpeed() end task.wait(0.2) end end)
+local NoclipConn=nil local function SetNoclip(on) NoclipOn=on if on and not NoclipConn then NoclipConn=RunService.Stepped:Connect(function() local char=GetChar() if char then for _,p in pairs(char:GetDescendants()) do if p:IsA("BasePart") then p.CanCollide=false end end end end) elseif not on and NoclipConn then NoclipConn:Disconnect() NoclipConn=nil end end
+local function WalkTo(pos) local hrp=GetHRP() local hum=GetHum() if not hrp or not hum then return false end if (hrp.Position-pos).Magnitude<6 then return true end if SeedActive then hum.WalkSpeed=SEED_SPEED end local t0=tick() while (hrp.Position-pos).Magnitude>8 and tick()-t0<15 do if IsInCar() then ExitCar() break end local dir=(pos-hrp.Position).Unit local step=SEED_SPEED*TELEPORT_DELAY hrp.CFrame=CFrame.new(hrp.Position+dir*step, hrp.Position+dir*step) hrp.AssemblyLinearVelocity=Vector3.new(0,0,0) if SeedActive then hum.WalkSpeed=SEED_SPEED end task.wait(TELEPORT_DELAY) end return (hrp.Position-pos).Magnitude<15 end
+local function PressAllPromptsNear(dist,filterText) local hrp=GetHRP() if not hrp then return end for _,p in pairs(workspace:GetDescendants()) do if p:IsA("ProximityPrompt") then local part=p.Parent if part and part:IsA("BasePart") and (part.Position-hrp.Position).Magnitude<(dist or 12) then local txt=(p.ActionText or "").." "..(p.ObjectText or "") if txt:find("ركوب") or txt:find("قيادة") or txt:find("Ride") then continue end if not filterText or p.ActionText:find(filterText) or p.ObjectText:find(filterText) then pcall(function() fireproximityprompt(p) end) task.wait(0.3) end end end end end
+local function PressButtonByName(findText) for _,v in pairs(LocalPlayer.PlayerGui:GetDescendants()) do if v:IsA("TextButton") and v.Visible and v.Text:find(findText) then if findText=="ركوب" or findText=="قيادة" then continue end pcall(function() v:Activate() end) task.wait(0.4) end end end
+local function FindPalm() local best,bd=nil,math.huge local hrp=GetHRP() if not hrp then return nil end for _,v in pairs(workspace:GetDescendants()) do if v:IsA("Model") then local n=v.Name:lower() if n:find("palm") or n:find("date") or n:find("نخلة") then local p=v.PrimaryPart or v:FindFirstChildWhichIsA("BasePart") if p then local sy=v:GetExtentsSize().Y if sy>10 and sy<40 then local d=(p.Position-hrp.Position).Magnitude if d<bd then bd=d best=v end end end end end end return best end
+local function DoWeighAndEmpty() if not Save.Weigh then return end SetNoclip(false) WalkTo(Save.Weigh) task.wait(0.5) PressButtonByName("وزن") PressAllPromptsNear(15,"وزن") task.wait(1.5) if Save.Empty then WalkTo(Save.Empty) task.wait(0.5) end for i=1,2 do PressButtonByName("فرغ") PressAllPromptsNear(15,"فرغ") task.wait(0.8) end end
+local function ClimbAndStay(palm,primary) local hrp=GetHRP() local hum=GetHum() if not hrp or not hum then return end local topY=primary.Position.Y+palm:GetExtentsSize().Y-2 local tp=Vector3.new(primary.Position.X+1.5,topY,primary.Position.Z+1.5) for i=1,10 do if not AutoSellOn then break end local y=hrp.Position.Y+(topY-hrp.Position.Y)*0.2 hum:MoveTo(Vector3.new(primary.Position.X+1.5,y,primary.Position.Z+1.5)) task.wait(0.3) if (hrp.Position-tp).Magnitude<3 then break end end hum:MoveTo(tp) task.wait(0.4) if hrp then hrp.Anchored=true end PressButtonByName("التقط") PressAllPromptsNear(15,"قطف") task.wait(1) PressAllPromptsNear(15,"قطف") task.wait(0.8) if hrp then hrp.Anchored=false end end
+local function DoOnePalm() local palm=FindPalm() if not palm then return false end local primary=palm.PrimaryPart or palm:FindFirstChildWhichIsA("BasePart") if not primary then return false end SetNoclip(true) WalkTo(primary.Position+Vector3.new(3,0,3)) task.wait(0.4) ClimbAndStay(palm,primary) local hrp2=GetHRP() local hum2=GetHum() if hrp2 and hum2 then local topPos=hrp2.Position local gp=Vector3.new(primary.Position.X+4,primary.Position.Y,primary.Position.Z+4) local ray=workspace:Raycast(Vector3.new(primary.Position.X,primary.Position.Y+30,primary.Position.Z),Vector3.new(0,-100,0)) if ray then gp=ray.Position+Vector3.new(4,2,4) end for i=1,6 do local y=topPos.Y+(gp.Y-topPos.Y)*(i/6) hum2:MoveTo(Vector3.new(primary.Position.X+2,y,primary.Position.Z+2)) task.wait(0.25) end WalkTo(gp) end task.wait(0.4) local cur,max=GetBag() if cur and max then if cur/max>=0.8 then return true end end return false end
+local function AutoSellLoop() task.spawn(function() while AutoSellOn do local nw=DoOnePalm() if nw then DoWeighAndEmpty() end task.wait(0.3) end end) end
+local function IsCar(name) local n=name:lower() return n:find("car") or n:find("vehicle") or n:find("سيارة") or n:find("truck") end
+local SeedKeywords={["ظلال"]={"ظلال","shade","shadow","ظل"},["صحراء"]={"صحراء","desert","sahara"},["جليدي"]={"جليدي","ice","ثلج","نمر","tiger"},["ظلام"]={"ظلام","dark","darkness"}}
+local function FindSeedNode(seedName) local hrp=GetHRP() if not hrp then return nil end local best,bd=nil,math.huge local keys=SeedKeywords[seedName] or {seedName} for _,v in pairs(workspace:GetDescendants()) do if v:IsA("Model") or v:IsA("BasePart") then if IsCar(v.Name) then continue end local n=v.Name:lower() for _,k in ipairs(keys) do if n:find(k:lower()) then local p=v:IsA("Model") and (v.PrimaryPart or v:FindFirstChildWhichIsA("BasePart")) or v if p then local d=(p.Position-hrp.Position).Magnitude if d<=SEARCH_RADIUS and d<bd then bd=d best=p end end end end end end return best end
+local WalkAngle=0
+local function SeedLoop(seedName) task.spawn(function() SetNoclip(true) SetSpeed() local hrp0=GetHRP() if hrp0 then WalkAngle=math.atan2(hrp0.CFrame.LookVector.X, hrp0.CFrame.LookVector.Z) end StatusLabel.Text="ينتقل كل 0.23 - "..seedName while SeedActive==seedName do SetSpeed() if IsInCar() then ExitCar() task.wait(0.5) continue end local node=FindSeedNode(seedName) if node then StatusLabel.Text="ينتقل كل 0.23 - لقى "..seedName.." ⚡" SetSpeed() WalkTo(node.Position+Vector3.new(2,0,2)) task.wait(0.3) PressAllPromptsNear(15) PressButtonByName("بذور") PressButtonByName("جمع") task.wait(0.5) else local hrp=GetHRP() if hrp then StatusLabel.Text="ينتقل كل 0.23 - يدور "..seedName.." في 25 كم ⚡" local dir=Vector3.new(math.sin(WalkAngle),0,math.cos(WalkAngle)) WalkTo(hrp.Position+dir*3000) if math.random(1,10)==1 then WalkAngle=WalkAngle+math.rad(math.random(-30,30)) end end task.wait(0.2) end task.wait(0.1) end SetNoclip(false) end) end
+local SeedToggles={} local function ShowSeeds() ClearContent() RightTitle.Text="🌰 بذور - 0.23 ⚡" RightDesc.Text="يمشي طوالي 25 كم - ينتقل كل 0.23"
+ SeedToggles["ظلال"]=MakeToggle(Content,"🌑 ظلال - 350 - 0.23",0,SeedActive=="ظلال",function(on) if on then SeedActive="ظلال" SetSpeed() for k,t in pairs(SeedToggles) do if k~="ظلال" and k~="AFK" then t.Set(false,false) end end SeedLoop("ظلال") else if SeedActive=="ظلال" then SeedActive=nil SetNoclip(false) local hum=GetHum() if hum then hum.WalkSpeed=16 end end end end)
+ SeedToggles["صحراء"]=MakeToggle(Content,"🏜️ صحراء - 350 - 0.23",55,SeedActive=="صحراء",function(on) if on then SeedActive="صحراء" SetSpeed() for k,t in pairs(SeedToggles) do if k~="صحراء" and k~="AFK" then t.Set(false,false) end end SeedLoop("صحراء") else if SeedActive=="صحراء" then SeedActive=nil SetNoclip(false) local hum=GetHum() if hum then hum.WalkSpeed=16 end end end end)
+ SeedToggles["جليدي"]=MakeToggle(Content,"🐅 جليدي - 350 - 0.23",110,SeedActive=="جليدي",function(on) if on then SeedActive="جليدي" SetSpeed() for k,t in pairs(SeedToggles) do if k~="جليدي" and k~="AFK" then t.Set(false,false) end end SeedLoop("جليدي") else if SeedActive=="جليدي" then SeedActive=nil SetNoclip(false) local hum=GetHum() if hum then hum.WalkSpeed=16 end end end end)
+ SeedToggles["ظلام"]=MakeToggle(Content,"🌚 ظلام - 350 - 0.23",165,SeedActive=="ظلام",function(on) if on then SeedActive="ظلام" SetSpeed() for k,t in pairs(SeedToggles) do if k~="ظلام" and k~="AFK" then t.Set(false,false) end end SeedLoop("ظلام") else if SeedActive=="ظلام" then SeedActive=nil SetNoclip(false) local hum=GetHum() if hum then hum.WalkSpeed=16 end end end end)
+ SeedToggles["AFK"]=MakeToggle(Content,"💤 AFK",220,AFKOn,function(on) SetAFK(on) end) end
+local ModeToggles={} local function ShowFarm() ClearContent() RightTitle.Text="🌱 زرع / بيع" RightDesc.Text="اختر طريقة الطلوع اول" MakeToggle(Content,"💰 بيع تلقائي",0,AutoSellOn,function(on) AutoSellOn=on if on then AutoSellLoop() else StatusLabel.Text="الحالة: واقف" end end) ModeToggles["climb"]=MakeToggle(Content,"🌴 تسلق",55,ClimbMode=="climb",function(on) if on then ClimbMode="climb" ModeToggles["ladder"].Set(false,false) end end) ModeToggles["ladder"]=MakeToggle(Content,"🪜 سلالم",110,ClimbMode=="ladder",function(on) if on then ClimbMode="ladder" ModeToggles["climb"].Set(false,false) end end) MakeToggle(Content,"💤 AFK",165,AFKOn,function(on) SetAFK(on) end) MakeSmallBtn(Content,"📌 وزن",220,Color3.fromRGB(255,170,0),function() local hrp=GetHRP() if hrp then Save.Weigh=hrp.Position StatusLabel.Text="تم تثبيت الوزن ✅" end end) MakeSmallBtn(Content,"📦 تفريغ",265,Color3.fromRGB(255,100,0),function() local hrp=GetHRP() if hrp then Save.Empty=hrp.Position StatusLabel.Text="تم تثبيت التفريغ ✅" end end) end
+local function ShowAbout() ClearContent() RightTitle.Text="📜 تعريف" RightDesc.Text="907" local Lbl=Instance.new("TextLabel") Lbl.Size=UDim2.new(1,0,0,80) Lbl.Position=UDim2.new(0,0,0,0) Lbl.BackgroundColor3=Color3.fromRGB(15,40,70) Lbl.Text="907 ✨\nK" Lbl.TextColor3=Color3.new(1,1,1) Lbl.TextScaled=true Lbl.Font=Enum.Font.GothamBold Lbl.TextWrapped=true Lbl.Parent=Content Instance.new("UICorner",Lbl).CornerRadius=UDim.new(0,12) local CopyBtn=Instance.new("TextButton") CopyBtn.Size=UDim2.new(1,0,0,45) CopyBtn.Position=UDim2.new(0,0,0,90) CopyBtn.BackgroundColor3=Color3.fromRGB(88,101,242) CopyBtn.Text="📋 ديسكورد" CopyBtn.TextColor3=Color3.new(1,1,1) CopyBtn.TextScaled=true CopyBtn.Font=Enum.Font.GothamBold CopyBtn.Parent=Content Instance.new("UICorner",CopyBtn).CornerRadius=UDim.new(0,12) CopyBtn.MouseButton1Click:Connect(function() pcall(function() setclipboard(DISCORD_LINK) end) CopyBtn.Text="✅ تم النسخ!" task.wait(1.5) CopyBtn.Text="📋 ديسكورد" end) local LinkLbl=Instance.new("TextLabel") LinkLbl.Size=UDim2.new(1,0,0,25) LinkLbl.Position=UDim2.new(0,0,0,145) LinkLbl.BackgroundTransparency=1 LinkLbl.Text=DISCORD_LINK LinkLbl.TextColor3=Color3.fromRGB(180,240,255) LinkLbl.TextScaled=true LinkLbl.Font=Enum.Font.Gotham LinkLbl.Parent=Content MakeToggle(Content,"💤 AFK",180,AFKOn,function(on) SetAFK(on) end) end
+BtnAbout.MouseButton1Click:Connect(ShowAbout) BtnSeeds.MouseButton1Click:Connect(ShowSeeds) BtnFarm.MouseButton1Click:Connect(ShowFarm) Btn4.MouseButton1Click:Connect(function() ClearContent() RightTitle.Text="🔒 4" RightDesc.Text="قريباً..." end) Btn5.MouseButton1Click:Connect(function() ClearContent() RightTitle.Text="🔒 5" RightDesc.Text="قريباً..." end) Btn6.MouseButton1Click:Connect(function() ClearContent() RightTitle.Text="🔒 6" RightDesc.Text="قريباً..." end) ShowAbout() print("K Loaded")
