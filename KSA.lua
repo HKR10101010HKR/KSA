@@ -1,80 +1,215 @@
---// K | 907 | ملف KSA.lua - مقفل لين 11 ديسمبر 1 الظهر
-local UNLOCK_TIME = os.time({year=2026, month=12, day=11, hour=13, min=0, sec=0})
-if os.time() < UNLOCK_TIME then
-    local LockGui = Instance.new("ScreenGui") LockGui.Name="K_LOCK" LockGui.ResetOnSpawn=false LockGui.Parent=game.CoreGui
-    local LockMain = Instance.new("Frame") LockMain.Size=UDim2.new(0,600,0,380) LockMain.Position=UDim2.new(0.5,-300,0.5,-190) LockMain.BackgroundColor3=Color3.fromRGB(8,25,45) LockMain.BorderSizePixel=0 LockMain.Active=true LockMain.Draggable=true LockMain.Parent=LockGui Instance.new("UICorner",LockMain).CornerRadius=UDim.new(0,20) local LS=Instance.new("UIStroke",LockMain) LS.Color=Color3.fromRGB(0,200,255) LS.Thickness=3
-    local T1 = Instance.new("TextLabel") T1.Size=UDim2.new(1,0,0,70) T1.Position=UDim2.new(0,0,0,20) T1.BackgroundTransparency=1 T1.Text="K 🔒" T1.TextColor3=Color3.fromRGB(0,220,255) T1.TextScaled=true T1.Font=Enum.Font.GothamBlack T1.Parent=LockMain
-    local T2 = Instance.new("TextLabel") T2.Size=UDim2.new(1,-40,0,30) T2.Position=UDim2.new(0,20,0,90) T2.BackgroundTransparency=1 T2.Text="مقفل - ينفتح 11 ديسمبر 1 الظهر" T2.TextColor3=Color3.new(1,1,1) T2.TextScaled=true T2.Font=Enum.Font.GothamBold T2.Parent=LockMain
-    local Timer = Instance.new("TextLabel") Timer.Size=UDim2.new(1,-40,0,80) Timer.Position=UDim2.new(0,20,0,130) Timer.BackgroundColor3=Color3.fromRGB(15,40,70) Timer.Text="..." Timer.TextColor3=Color3.fromRGB(0,255,180) Timer.TextScaled=true Timer.Font=Enum.Font.GothamBlack Timer.Parent=LockMain Instance.new("UICorner",Timer).CornerRadius=UDim.new(0,16)
-    local T3 = Instance.new("TextLabel") T3.Size=UDim2.new(1,-40,0,60) T3.Position=UDim2.new(0,20,0,220) T3.BackgroundTransparency=1 T3.Text="الموقت ينقص حتى لو طلعت\nارجع 11 ديسمبر 1 الظهر بينفتح لحاله" T3.TextColor3=Color3.fromRGB(200,240,255) T3.TextScaled=true T3.Font=Enum.Font.Gotham T3.TextWrapped=true T3.Parent=LockMain
-    local T4 = Instance.new("TextLabel") T4.Size=UDim2.new(1,0,0,30) T4.Position=UDim2.new(0,0,0,300) T4.BackgroundTransparency=1 T4.Text="907 ✨" T4.TextColor3=Color3.fromRGB(180,240,255) T4.TextScaled=true T4.Font=Enum.Font.GothamBold T4.Parent=LockMain
-    task.spawn(function() while os.time() < UNLOCK_TIME do local left = UNLOCK_TIME - os.time() local d = math.floor(left/86400) local h = math.floor((left%86400)/3600) local m = math.floor((left%3600)/60) local s = left%60 Timer.Text = string.format("باقي: %d يوم - %02d:%02d:%02d", d,h,m,s) task.wait(1) end end)
-    while os.time() < UNLOCK_TIME do task.wait(1) end
-    LockGui:Destroy()
-end
---// خلص القفل - من هنا يبدأ السكربت
+--// KSA | 907 | النسخة الذهبية (يفتح 8 ديسمبر، وينتهي فبراير 2027)
 local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
 local RunService = game:GetService("RunService")
 local VirtualUser = game:GetService("VirtualUser")
-if game.CoreGui:FindFirstChild("K") then game.CoreGui.K:Destroy() end
-local Gui = Instance.new("ScreenGui") Gui.Name="K" Gui.ResetOnSpawn=false Gui.Parent=game.CoreGui
-getgenv().KSA_Save=getgenv().KSA_Save or {Weigh=nil,Empty=nil} local Save=getgenv().KSA_Save
-getgenv().KSA_AFK=getgenv().KSA_AFK or false
-local DISCORD_LINK="https://discord.gg/p4PNAtz52"
-local SEED_SPEED = 350
-local TELEPORT_DELAY = 0.23
-local Main=Instance.new("Frame") Main.Size=UDim2.new(0,720,0,500) Main.Position=UDim2.new(0.5,-360,0.5,-250) Main.BackgroundColor3=Color3.fromRGB(8,25,45) Main.BorderSizePixel=0 Main.Active=true Main.Draggable=true Main.Parent=Gui Instance.new("UICorner",Main).CornerRadius=UDim.new(0,20) local SM=Instance.new("UIStroke",Main) SM.Color=Color3.fromRGB(0,200,255) SM.Thickness=3 SM.Transparency=0.2
-local HideBtn=Instance.new("TextButton") HideBtn.Size=UDim2.new(0,35,0,35) HideBtn.Position=UDim2.new(1,-85,0,10) HideBtn.BackgroundColor3=Color3.fromRGB(255,170,0) HideBtn.Text="-" HideBtn.TextColor3=Color3.new(1,1,1) HideBtn.TextScaled=true HideBtn.Font=Enum.Font.GothamBold HideBtn.Parent=Main Instance.new("UICorner",HideBtn).CornerRadius=UDim.new(0,10)
-local Mini=Instance.new("TextButton") Mini.Size=UDim2.new(0,60,0,60) Mini.Position=UDim2.new(0,20,0,200) Mini.BackgroundColor3=Color3.fromRGB(0,20,30) Mini.Text="K" Mini.TextColor3=Color3.fromRGB(0,255,180) Mini.TextScaled=true Mini.Font=Enum.Font.GothamBlack Mini.Visible=false Mini.Active=true Mini.Draggable=true Mini.Parent=Gui Instance.new("UICorner",Mini).CornerRadius=UDim.new(0,15) local MS=Instance.new("UIStroke",Mini) MS.Color=Color3.fromRGB(0,255,180) MS.Thickness=3
-HideBtn.MouseButton1Click:Connect(function() Main.Visible=false Mini.Visible=true end) Mini.MouseButton1Click:Connect(function() Mini.Visible=false Main.Visible=true end)
-local Title=Instance.new("TextLabel") Title.Size=UDim2.new(0,300,0,70) Title.Position=UDim2.new(0.5,-80,0,-10) Title.BackgroundTransparency=1 Title.Text="K" Title.TextColor3=Color3.fromRGB(0,220,255) Title.TextScaled=true Title.Font=Enum.Font.GothamBlack Title.Parent=Main
-local Sub=Instance.new("TextLabel") Sub.Size=UDim2.new(0,300,0,20) Sub.Position=UDim2.new(0.5,-80,0,55) Sub.BackgroundTransparency=1 Sub.Text="🌴 V1.0 | 907 | 0.23" Sub.TextColor3=Color3.fromRGB(180,240,255) Sub.TextScaled=true Sub.Font=Enum.Font.GothamBold Sub.Parent=Main
-local Close=Instance.new("TextButton") Close.Size=UDim2.new(0,35,0,35) Close.Position=UDim2.new(1,-45,0,10) Close.BackgroundColor3=Color3.fromRGB(255,60,60) Close.Text="X" Close.TextColor3=Color3.new(1,1,1) Close.TextScaled=true Close.Font=Enum.Font.GothamBold Close.Parent=Main Instance.new("UICorner",Close).CornerRadius=UDim.new(0,10) Close.MouseButton1Click:Connect(function() Gui:Destroy() end)
-local Left=Instance.new("Frame") Left.Size=UDim2.new(0,210,0,390) Left.Position=UDim2.new(0,15,0,90) Left.BackgroundColor3=Color3.fromRGB(10,35,60) Left.BorderSizePixel=0 Left.Parent=Main Instance.new("UICorner",Left).CornerRadius=UDim.new(0,16)
-local Right=Instance.new("Frame") Right.Size=UDim2.new(0,460,0,390) Right.Position=UDim2.new(0,240,0,90) Right.BackgroundColor3=Color3.fromRGB(5,20,40) Right.BorderSizePixel=0 Right.Parent=Main Instance.new("UICorner",Right).CornerRadius=UDim.new(0,16)
-local RightTitle=Instance.new("TextLabel") RightTitle.Size=UDim2.new(1,-20,0,40) RightTitle.Position=UDim2.new(0,10,0,10) RightTitle.BackgroundTransparency=1 RightTitle.Text="K 🌴" RightTitle.TextColor3=Color3.new(1,1,1) RightTitle.TextScaled=true RightTitle.Font=Enum.Font.GothamBold RightTitle.Parent=Right
-local RightDesc=Instance.new("TextLabel") RightDesc.Size=UDim2.new(1,-20,0,60) RightDesc.Position=UDim2.new(0,10,0,55) RightDesc.BackgroundTransparency=1 RightDesc.Text="اختر قسم من اليسار" RightDesc.TextColor3=Color3.fromRGB(200,240,255) RightDesc.TextScaled=true RightDesc.Font=Enum.Font.Gotham RightDesc.TextWrapped=true RightDesc.Parent=Right
-local StatusLabel=Instance.new("TextLabel") StatusLabel.Size=UDim2.new(1,-20,0,30) StatusLabel.Position=UDim2.new(0,10,0,120) StatusLabel.BackgroundTransparency=1 StatusLabel.Text="الحالة: واقف" StatusLabel.TextColor3=Color3.fromRGB(0,255,150) StatusLabel.TextScaled=true StatusLabel.Font=Enum.Font.GothamBold StatusLabel.Parent=Right
-local Content=Instance.new("Frame") Content.Size=UDim2.new(1,-20,0,220) Content.Position=UDim2.new(0,10,0,155) Content.BackgroundTransparency=1 Content.Parent=Right
+local TextChatService = game:GetService("TextChatService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+
+local DISCORD_LINK = "https://discord.gg/sqCaucchg"
+local GOLD = Color3.fromRGB(255, 215, 0)
+
+--// ================= إعدادات التاريخ =================
+-- 1. تاريخ الفتح: 8 ديسمبر 2026، الساعة 12:00 ظهراً
+local UNLOCK_TIME = os.time({year = 2026, month = 12, day = 8, hour = 12, min = 0, sec = 0})
+
+-- 2. تاريخ القفل: 31 فبراير 2027، الساعة 12:00 ظهراً (نظام الوقت يحسبها 3 مارس)
+local EXPIRE_TIME = os.time({year = 2027, month = 2, day = 31, hour = 12, min = 0, sec = 0})
+
+if game.CoreGui:FindFirstChild("KSA_Lock") then game.CoreGui.KSA_Lock:Destroy() end
+if game.CoreGui:FindFirstChild("KSA") then game.CoreGui.KSA:Destroy() end
+
+local CurrentTime = os.time()
+
+--// ================= 1. مرحلة ما قبل الفتح (قبل 8 ديسمبر) =================
+if CurrentTime < UNLOCK_TIME then
+    local WarnGui = Instance.new("ScreenGui")
+    WarnGui.Name = "KSA_Lock" WarnGui.ResetOnSpawn = false WarnGui.Parent = game.CoreGui
+
+    local Main = Instance.new("Frame")
+    Main.Size = UDim2.new(0, 420, 0, 260)
+    Main.Position = UDim2.new(0.5, -210, 0.5, -130)
+    Main.BackgroundColor3 = Color3.fromRGB(15, 10, 5)
+    Main.Parent = WarnGui
+    Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 10)
+    
+    local Stroke = Instance.new("UIStroke", Main)
+    Stroke.Color = GOLD
+    Stroke.Thickness = 3
+
+    --// تم تعديل النص هنا (إشاعة -> والساعة)
+    local Title = Instance.new("TextLabel")
+    Title.Size = UDim2.new(1, -20, 0, 80)
+    Title.Position = UDim2.new(0, 10, 0, 15)
+    Title.BackgroundTransparency = 1
+    Title.Text = "⚠️ سكربت ما يشتغل، لازم عضو سيرفر يزيد واحد والساعة ١٢ ظهر ٨ ديسمبر يفتح ‼️"
+    Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Title.TextScaled = true
+    Title.Font = Enum.Font.GothamBold
+    Title.TextWrapped = true
+    Title.Parent = Main
+
+    local MemberStatus = Instance.new("TextLabel")
+    MemberStatus.Size = UDim2.new(1, -20, 0, 30)
+    MemberStatus.Position = UDim2.new(0, 10, 0, 100)
+    MemberStatus.BackgroundTransparency = 1
+    MemberStatus.Text = "أعضاء السيرفر: 59 / 60 (ينقص عضو واحد)"
+    MemberStatus.TextColor3 = GOLD
+    MemberStatus.TextScaled = true
+    MemberStatus.Font = Enum.Font.GothamBold
+    MemberStatus.Parent = Main
+
+    local TimerLbl = Instance.new("TextLabel")
+    TimerLbl.Size = UDim2.new(1, -20, 0, 30)
+    TimerLbl.Position = UDim2.new(0, 10, 0, 135)
+    TimerLbl.BackgroundTransparency = 1
+    TimerLbl.Text = "جاري حساب الوقت..."
+    TimerLbl.TextColor3 = Color3.fromRGB(255, 100, 100)
+    TimerLbl.TextScaled = true
+    TimerLbl.Font = Enum.Font.GothamBold
+    TimerLbl.Parent = Main
+
+    local JoinBtn = Instance.new("TextButton")
+    JoinBtn.Size = UDim2.new(0, 250, 0, 40)
+    JoinBtn.Position = UDim2.new(0.5, -125, 0, 190)
+    JoinBtn.BackgroundColor3 = Color3.fromRGB(88, 101, 242)
+    JoinBtn.Text = "📋 انسخ رابط سيرفر KSA"
+    JoinBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    JoinBtn.TextScaled = true
+    JoinBtn.Font = Enum.Font.GothamBold
+    JoinBtn.Parent = Main
+    Instance.new("UICorner", JoinBtn).CornerRadius = UDim.new(0, 8)
+
+    JoinBtn.MouseButton1Click:Connect(function()
+        pcall(function() setclipboard(DISCORD_LINK) end)
+        JoinBtn.Text = "✅ تم النسخ!"
+        task.wait(2)
+        JoinBtn.Text = "📋 انسخ رابط سيرفر KSA"
+    end)
+
+    -- حلقة المؤقت
+    task.spawn(function()
+        while WarnGui.Parent do
+            local now = os.time()
+            if now >= UNLOCK_TIME then
+                WarnGui:Destroy()
+                break
+            end
+            local timeLeft = UNLOCK_TIME - now
+            local days = math.floor(timeLeft / 86400)
+            local hours = math.floor((timeLeft % 86400) / 3600)
+            local mins = math.floor((timeLeft % 3600) / 60)
+            local secs = timeLeft % 60
+            TimerLbl.Text = string.format("⏳ يفتح بعد: %d يوم و %02d:%02d:%02d", days, hours, mins, secs)
+            task.wait(1)
+        end
+    end)
+
+    return -- يوقف هنا وما يفتح السكربت
+end
+
+--// ================= 2. مرحلة القفل النهائي (بعد 31 فبراير 2027) =================
+if CurrentTime >= EXPIRE_TIME then
+    local LockGui = Instance.new("ScreenGui")
+    LockGui.Name = "KSA_Lock" LockGui.ResetOnSpawn = false LockGui.Parent = game.CoreGui
+
+    local F = Instance.new("Frame")
+    F.Size = UDim2.new(0, 420, 0, 180)
+    F.Position = UDim2.new(0.5, -210, 0.5, -90)
+    F.BackgroundColor3 = Color3.fromRGB(20, 10, 10)
+    F.Parent = LockGui
+    Instance.new("UICorner", F).CornerRadius = UDim.new(0, 10)
+    
+    local S = Instance.new("UIStroke", F) S.Color = Color3.fromRGB(255, 50, 50) S.Thickness = 3
+
+    local T = Instance.new("TextLabel")
+    T.Size = UDim2.new(1, -20, 0, 60)
+    T.Position = UDim2.new(0, 10, 0, 15)
+    T.BackgroundTransparency = 1
+    T.Text = "⛔ انتهت صلاحية السكربت. يرجى التوجه للسيرفر لطلب نسخة جديدة."
+    T.TextColor3 = Color3.fromRGB(255, 50, 50)
+    T.TextScaled = true
+    T.Font = Enum.Font.GothamBold
+    T.TextWrapped = true
+    T.Parent = F
+
+    local CopyBtn = Instance.new("TextButton")
+    CopyBtn.Size = UDim2.new(0, 250, 0, 45)
+    CopyBtn.Position = UDim2.new(0.5, -125, 0, 100)
+    CopyBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+    CopyBtn.Text = "📋 انسخ رابط السيرفر"
+    CopyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    CopyBtn.TextScaled = true
+    CopyBtn.Font = Enum.Font.GothamBold
+    CopyBtn.Parent = F
+    Instance.new("UICorner", CopyBtn).CornerRadius = UDim.new(0, 8)
+
+    CopyBtn.MouseButton1Click:Connect(function()
+        pcall(function() setclipboard(DISCORD_LINK) end)
+        CopyBtn.Text = "✅ تم النسخ!"
+        task.wait(2)
+        CopyBtn.Text = "📋 انسخ رابط السيرفر"
+    end)
+
+    return -- يوقف هنا
+end
+
+--// ================= 3. مرحلة الفتح (من 8 ديسمبر إلى فبراير 2027) =================
+local Gui = Instance.new("ScreenGui") Gui.Name="KSA" Gui.ResetOnSpawn=false Gui.Parent=game.CoreGui
+
+getgenv().KSA_Save = getgenv().KSA_Save or {Warehouse=nil, Trunk=nil, Seller=nil, Driver=nil, Car=nil}
+local Save = getgenv().KSA_Save
+local IsRunning = false
+local SeedActive = nil
+local SeedToggles = {}
+local FINAL_DISTANCE = 25000
+local DARK_BG = Color3.fromRGB(15, 10, 5)
+local DARK_FRAME = Color3.fromRGB(25, 18, 10)
+
+-- تصميم الواجهة الذهبية
+local Main = Instance.new("Frame") Main.Size = UDim2.new(0, 620, 0, 380) Main.Position = UDim2.new(0.5, -310, 0.5, -190) Main.BackgroundColor3 = DARK_BG Main.Active = true Main.Draggable = true Main.Parent = Gui Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 15)
+local Stroke = Instance.new("UIStroke", Main) Stroke.Color = GOLD Stroke.Thickness = 3
+local Title = Instance.new("TextLabel") Title.Size = UDim2.new(1, 0, 0, 50) Title.BackgroundTransparency = 1 Title.Text = "KSA | 907" Title.TextColor3 = GOLD Title.TextScaled = true Title.Font = Enum.Font.GothamBlack Title.Parent = Main
+
+local MinimizeBtn = Instance.new("TextButton") MinimizeBtn.Size = UDim2.new(0, 30, 0, 30) MinimizeBtn.Position = UDim2.new(1, -80, 0, 10) MinimizeBtn.BackgroundColor3 = GOLD MinimizeBtn.Text = "_" MinimizeBtn.TextColor3 = Color3.fromRGB(0, 0, 0) MinimizeBtn.TextScaled = true MinimizeBtn.Font = Enum.Font.GothamBlack MinimizeBtn.Parent = Main Instance.new("UICorner", MinimizeBtn).CornerRadius = UDim.new(0, 6)
+local CloseBtn = Instance.new("TextButton") CloseBtn.Size = UDim2.new(0, 30, 0, 30) CloseBtn.Position = UDim2.new(1, -40, 0, 10) CloseBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50) CloseBtn.Text = "X" CloseBtn.TextColor3 = Color3.new(1,1,1) CloseBtn.TextScaled = true CloseBtn.Font = Enum.Font.GothamBlack CloseBtn.Parent = Main Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 6)
+CloseBtn.MouseButton1Click:Connect(function() Gui:Destroy() end)
+
+local Mini = Instance.new("TextButton") Mini.Size = UDim2.new(0, 50, 0, 50) Mini.Position = UDim2.new(0, 20, 0, 100) Mini.BackgroundColor3 = DARK_BG Mini.Text = "KSA" Mini.TextColor3 = GOLD Mini.TextScaled = true Mini.Font = Enum.Font.GothamBlack Mini.Active = true Mini.Draggable = true Mini.Visible = false Mini.Parent = Gui Instance.new("UICorner", Mini).CornerRadius = UDim.new(0, 10)
+local MiniStroke = Instance.new("UIStroke", Mini) MiniStroke.Color = GOLD MiniStroke.Thickness = 2
+MinimizeBtn.MouseButton1Click:Connect(function() Main.Visible = false Mini.Visible = true end) Mini.MouseButton1Click:Connect(function() Mini.Visible = false Main.Visible = true end)
+
+local Left = Instance.new("Frame") Left.Size = UDim2.new(0, 180, 0, 320) Left.Position = UDim2.new(0, 10, 0, 50) Left.BackgroundTransparency = 1 Left.Parent = Main
+local Right = Instance.new("Frame") Right.Size = UDim2.new(0, 410, 0, 320) Right.Position = UDim2.new(0, 200, 0, 50) Right.BackgroundColor3 = DARK_FRAME Right.Parent = Main Instance.new("UICorner", Right).CornerRadius = UDim.new(0, 10) local RightStroke = Instance.new("UIStroke", Right) RightStroke.Color = GOLD RightStroke.Thickness = 2 RightStroke.Transparency = 0.3
+local Content = Instance.new("Frame") Content.Size = UDim2.new(1, -20, 1, -20) Content.Position = UDim2.new(0, 10, 0, 10) Content.BackgroundTransparency = 1 Content.Parent = Right
+
 local function ClearContent() for _,v in pairs(Content:GetChildren()) do v:Destroy() end end
-local function MakeToggle(parent,txt,y,defaultOn,onChange) local state=defaultOn or false local Row=Instance.new("Frame") Row.Size=UDim2.new(1,0,0,50) Row.Position=UDim2.new(0,0,0,y) Row.BackgroundColor3=Color3.fromRGB(15,40,70) Row.BorderSizePixel=0 Row.Parent=parent Instance.new("UICorner",Row).CornerRadius=UDim.new(0,12) local Lbl=Instance.new("TextLabel") Lbl.Size=UDim2.new(1,-90,0,50) Lbl.Position=UDim2.new(0,10,0,0) Lbl.BackgroundTransparency=1 Lbl.Text=txt Lbl.TextColor3=Color3.new(1,1,1) Lbl.TextScaled=true Lbl.Font=Enum.Font.GothamBold Lbl.TextXAlignment=Enum.TextXAlignment.Left Lbl.Parent=Row local ToggleBg=Instance.new("TextButton") ToggleBg.Size=UDim2.new(0,70,0,32) ToggleBg.Position=UDim2.new(1,-80,0.5,-16) ToggleBg.BackgroundColor3=state and Color3.fromRGB(0,200,100) or Color3.fromRGB(140,140,140) ToggleBg.Text="" ToggleBg.AutoButtonColor=false ToggleBg.Parent=Row Instance.new("UICorner",ToggleBg).CornerRadius=UDim.new(0,16) local Circle=Instance.new("Frame") Circle.Size=UDim2.new(0,26,0,26) Circle.Position=state and UDim2.new(1,-29,0.5,-13) or UDim2.new(0,3,0.5,-13) Circle.BackgroundColor3=Color3.new(1,1,1) Circle.BorderSizePixel=0 Circle.Parent=ToggleBg Instance.new("UICorner",Circle).CornerRadius=UDim.new(0,13) local function SetState(ns,call) state=ns ToggleBg.BackgroundColor3=state and Color3.fromRGB(0,200,100) or Color3.fromRGB(140,140,140) Circle.Position=state and UDim2.new(1,-29,0.5,-13) or UDim2.new(0,3,0.5,-13) if call~=false and onChange then onChange(state) end end ToggleBg.MouseButton1Click:Connect(function() SetState(not state) end) return {Set=SetState,Get=function() return state end} end
-local function MakeSmallBtn(parent,txt,y,color,func) local b=Instance.new("TextButton") b.Size=UDim2.new(1,0,0,38) b.Position=UDim2.new(0,0,0,y) b.BackgroundColor3=color b.Text=txt b.TextColor3=Color3.new(1,1,1) b.TextScaled=true b.Font=Enum.Font.GothamBold b.Parent=parent Instance.new("UICorner",b).CornerRadius=UDim.new(0,10) b.MouseButton1Click:Connect(func) return b end
-local function MakeLeftButton(txt,y,color) local b=Instance.new("TextButton") b.Size=UDim2.new(1,-20,0,48) b.Position=UDim2.new(0,10,0,y) b.BackgroundColor3=color b.Text=txt b.TextColor3=Color3.new(1,1,1) b.TextScaled=true b.Font=Enum.Font.GothamBold b.Parent=Left Instance.new("UICorner",b).CornerRadius=UDim.new(0,12) return b end
-local BtnAbout=MakeLeftButton("📜  تعريف",10,Color3.fromRGB(0,130,220)) local BtnSeeds=MakeLeftButton("🌰  بذور",66,Color3.fromRGB(0,130,220)) local BtnFarm=MakeLeftButton("🌱  زرع / بيع",122,Color3.fromRGB(0,170,90)) local Btn4=MakeLeftButton("🔒  قريباً 4",178,Color3.fromRGB(60,80,110)) local Btn5=MakeLeftButton("🔒  قريباً 5",234,Color3.fromRGB(60,80,110)) local Btn6=MakeLeftButton("🔒  قريباً 6",290,Color3.fromRGB(60,80,110))
-local AutoSellOn=false local ClimbMode="ladder" local SeedActive=nil local NoclipOn=false local SEARCH_RADIUS=25000 local AFKOn=getgenv().KSA_AFK
+local function MakeLeftBtn(txt, y, func) local b = Instance.new("TextButton") b.Size = UDim2.new(1, 0, 0, 45) b.Position = UDim2.new(0, 0, 0, y) b.BackgroundColor3 = Color3.fromRGB(30, 20, 10) b.Text = txt b.TextColor3 = GOLD b.TextScaled = true b.Font = Enum.Font.GothamBold b.Parent = Left Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8) local bStroke = Instance.new("UIStroke", b) bStroke.Color = GOLD bStroke.Thickness = 1.5 bStroke.Transparency = 0.5 b.MouseButton1Click:Connect(func) return b end
+local function MakeBtn(parent, txt, y, color, func) local b = Instance.new("TextButton") b.Size = UDim2.new(1, 0, 0, 35) b.Position = UDim2.new(0, 0, 0, y) b.BackgroundColor3 = color b.Text = txt b.TextColor3 = Color3.fromRGB(0, 0, 0) b.TextScaled = true b.Font = Enum.Font.GothamBold b.Parent = parent Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8) b.MouseButton1Click:Connect(func) return b end
+local function MakeToggle(parent, txt, y, defaultOn, onChange) local state = defaultOn or false local Row = Instance.new("Frame") Row.Size = UDim2.new(1, 0, 0, 40) Row.Position = UDim2.new(0, 0, 0, y) Row.BackgroundColor3 = Color3.fromRGB(40, 30, 15) Row.Parent = parent Instance.new("UICorner", Row).CornerRadius = UDim.new(0, 8) local Lbl = Instance.new("TextLabel") Lbl.Size = UDim2.new(1, -70, 0, 40) Lbl.Position = UDim2.new(0, 10, 0, 0) Lbl.BackgroundTransparency = 1 Lbl.Text = txt Lbl.TextColor3 = Color3.new(1,1,1) Lbl.TextScaled = true Lbl.Font = Enum.Font.GothamBold Lbl.TextXAlignment = Enum.TextXAlignment.Left Lbl.Parent = Row local ToggleBg = Instance.new("TextButton") ToggleBg.Size = UDim2.new(0, 50, 0, 24) ToggleBg.Position = UDim2.new(1, -60, 0.5, -12) ToggleBg.BackgroundColor3 = state and GOLD or Color3.fromRGB(100, 100, 100) ToggleBg.Text = "" ToggleBg.Parent = Row Instance.new("UICorner", ToggleBg).CornerRadius = UDim.new(0, 12) local Circle = Instance.new("Frame") Circle.Size = UDim2.new(0, 20, 0, 20) Circle.Position = state and UDim2.new(1, -22, 0.5, -10) or UDim2.new(0, 2, 0.5, -10) Circle.BackgroundColor3 = Color3.new(1,1,1) Circle.Parent = ToggleBg Instance.new("UICorner", Circle).CornerRadius = UDim.new(0, 10) local function SetState(ns, call) state = ns ToggleBg.BackgroundColor3 = state and GOLD or Color3.fromRGB(100, 100, 100) Circle.Position = state and UDim2.new(1, -22, 0.5, -10) or UDim2.new(0, 2, 0.5, -10) if call ~= false and onChange then onChange(state) end end ToggleBg.MouseButton1Click:Connect(function() SetState(not state) end) return {Set=SetState, Get=function() return state end} end
+
+--// الكود الأساسي للسكربت
 local function GetChar() return LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait() end
 local function GetHRP() local c=GetChar() return c:FindFirstChild("HumanoidRootPart") end
 local function GetHum() local c=GetChar() return c:FindFirstChild("Humanoid") end
-local function GetBag() for _,v in pairs(LocalPlayer.PlayerGui:GetDescendants()) do if v:IsA("TextLabel") then local cur,max=v.Text:match("(%d+)%s*/%s*(%d+)") if cur and max then local c,m=tonumber(cur),tonumber(max) if m>=20 and m<=5000 then return c,m end end end end return nil,nil end
-local function IsInCar() local hum=GetHum() if hum and hum.SeatPart then return true end for _,v in pairs(LocalPlayer.PlayerGui:GetDescendants()) do if v:IsA("TextLabel") and (v.Text:find("قيادة") or v.Text:find("بنزين") or v.Text:find("المكابح")) then return true end end return false end
-local function ExitCar() local hum=GetHum() local hrp=GetHRP() if hum then hum.Sit=false hum.Jump=true end task.wait(0.3) if hrp then hrp.CFrame=hrp.CFrame+Vector3.new(10,2,10) end if hum then hum.Sit=false hum.Jump=true end task.wait(0.5) end
-task.spawn(function() while Gui.Parent do if SeedActive and IsInCar() then ExitCar() end task.wait(1) end end)
-local AFKConn=nil local function SetAFK(on) AFKOn=on getgenv().KSA_AFK=on if on then if AFKConn then AFKConn:Disconnect() end AFKConn=LocalPlayer.Idled:Connect(function() VirtualUser:CaptureController() VirtualUser:ClickButton2(Vector2.new(0,0)) end) StatusLabel.Text="AFK شغال ✅" else if AFKConn then AFKConn:Disconnect() AFKConn=nil end StatusLabel.Text="AFK طافي" end end
-if AFKOn then SetAFK(true) end
-local function SetSpeed() local hum=GetHum() if hum then hum.WalkSpeed=SEED_SPEED end end
-LocalPlayer.CharacterAdded:Connect(function(char) char:WaitForChild("Humanoid") task.wait(0.5) if SeedActive then SetSpeed() end end)
-task.spawn(function() while Gui.Parent do if SeedActive then SetSpeed() end task.wait(0.2) end end)
-local NoclipConn=nil local function SetNoclip(on) NoclipOn=on if on and not NoclipConn then NoclipConn=RunService.Stepped:Connect(function() local char=GetChar() if char then for _,p in pairs(char:GetDescendants()) do if p:IsA("BasePart") then p.CanCollide=false end end end end) elseif not on and NoclipConn then NoclipConn:Disconnect() NoclipConn=nil end end
-local function WalkTo(pos) local hrp=GetHRP() local hum=GetHum() if not hrp or not hum then return false end if (hrp.Position-pos).Magnitude<6 then return true end if SeedActive then hum.WalkSpeed=SEED_SPEED end local t0=tick() while (hrp.Position-pos).Magnitude>8 and tick()-t0<15 do if IsInCar() then ExitCar() break end local dir=(pos-hrp.Position).Unit local step=SEED_SPEED*TELEPORT_DELAY hrp.CFrame=CFrame.new(hrp.Position+dir*step, hrp.Position+dir*step) hrp.AssemblyLinearVelocity=Vector3.new(0,0,0) if SeedActive then hum.WalkSpeed=SEED_SPEED end task.wait(TELEPORT_DELAY) end return (hrp.Position-pos).Magnitude<15 end
-local function PressAllPromptsNear(dist,filterText) local hrp=GetHRP() if not hrp then return end for _,p in pairs(workspace:GetDescendants()) do if p:IsA("ProximityPrompt") then local part=p.Parent if part and part:IsA("BasePart") and (part.Position-hrp.Position).Magnitude<(dist or 12) then local txt=(p.ActionText or "").." "..(p.ObjectText or "") if txt:find("ركوب") or txt:find("قيادة") or txt:find("Ride") then continue end if not filterText or p.ActionText:find(filterText) or p.ObjectText:find(filterText) then pcall(function() fireproximityprompt(p) end) task.wait(0.3) end end end end end
-local function PressButtonByName(findText) for _,v in pairs(LocalPlayer.PlayerGui:GetDescendants()) do if v:IsA("TextButton") and v.Visible and v.Text:find(findText) then if findText=="ركوب" or findText=="قيادة" then continue end pcall(function() v:Activate() end) task.wait(0.4) end end end
-local function FindPalm() local best,bd=nil,math.huge local hrp=GetHRP() if not hrp then return nil end for _,v in pairs(workspace:GetDescendants()) do if v:IsA("Model") then local n=v.Name:lower() if n:find("palm") or n:find("date") or n:find("نخلة") then local p=v.PrimaryPart or v:FindFirstChildWhichIsA("BasePart") if p then local sy=v:GetExtentsSize().Y if sy>10 and sy<40 then local d=(p.Position-hrp.Position).Magnitude if d<bd then bd=d best=v end end end end end end return best end
-local function DoWeighAndEmpty() if not Save.Weigh then return end SetNoclip(false) WalkTo(Save.Weigh) task.wait(0.5) PressButtonByName("وزن") PressAllPromptsNear(15,"وزن") task.wait(1.5) if Save.Empty then WalkTo(Save.Empty) task.wait(0.5) end for i=1,2 do PressButtonByName("فرغ") PressAllPromptsNear(15,"فرغ") task.wait(0.8) end end
-local function ClimbAndStay(palm,primary) local hrp=GetHRP() local hum=GetHum() if not hrp or not hum then return end local topY=primary.Position.Y+palm:GetExtentsSize().Y-2 local tp=Vector3.new(primary.Position.X+1.5,topY,primary.Position.Z+1.5) for i=1,10 do if not AutoSellOn then break end local y=hrp.Position.Y+(topY-hrp.Position.Y)*0.2 hum:MoveTo(Vector3.new(primary.Position.X+1.5,y,primary.Position.Z+1.5)) task.wait(0.3) if (hrp.Position-tp).Magnitude<3 then break end end hum:MoveTo(tp) task.wait(0.4) if hrp then hrp.Anchored=true end PressButtonByName("التقط") PressAllPromptsNear(15,"قطف") task.wait(1) PressAllPromptsNear(15,"قطف") task.wait(0.8) if hrp then hrp.Anchored=false end end
-local function DoOnePalm() local palm=FindPalm() if not palm then return false end local primary=palm.PrimaryPart or palm:FindFirstChildWhichIsA("BasePart") if not primary then return false end SetNoclip(true) WalkTo(primary.Position+Vector3.new(3,0,3)) task.wait(0.4) ClimbAndStay(palm,primary) local hrp2=GetHRP() local hum2=GetHum() if hrp2 and hum2 then local topPos=hrp2.Position local gp=Vector3.new(primary.Position.X+4,primary.Position.Y,primary.Position.Z+4) local ray=workspace:Raycast(Vector3.new(primary.Position.X,primary.Position.Y+30,primary.Position.Z),Vector3.new(0,-100,0)) if ray then gp=ray.Position+Vector3.new(4,2,4) end for i=1,6 do local y=topPos.Y+(gp.Y-topPos.Y)*(i/6) hum2:MoveTo(Vector3.new(primary.Position.X+2,y,primary.Position.Z+2)) task.wait(0.25) end WalkTo(gp) end task.wait(0.4) local cur,max=GetBag() if cur and max then if cur/max>=0.8 then return true end end return false end
-local function AutoSellLoop() task.spawn(function() while AutoSellOn do local nw=DoOnePalm() if nw then DoWeighAndEmpty() end task.wait(0.3) end end) end
-local function IsCar(name) local n=name:lower() return n:find("car") or n:find("vehicle") or n:find("سيارة") or n:find("truck") end
-local SeedKeywords={["ظلال"]={"ظلال","shade","shadow","ظل"},["صحراء"]={"صحراء","desert","sahara"},["جليدي"]={"جليدي","ice","ثلج","نمر","tiger"},["ظلام"]={"ظلام","dark","darkness"}}
-local function FindSeedNode(seedName) local hrp=GetHRP() if not hrp then return nil end local best,bd=nil,math.huge local keys=SeedKeywords[seedName] or {seedName} for _,v in pairs(workspace:GetDescendants()) do if v:IsA("Model") or v:IsA("BasePart") then if IsCar(v.Name) then continue end local n=v.Name:lower() for _,k in ipairs(keys) do if n:find(k:lower()) then local p=v:IsA("Model") and (v.PrimaryPart or v:FindFirstChildWhichIsA("BasePart")) or v if p then local d=(p.Position-hrp.Position).Magnitude if d<=SEARCH_RADIUS and d<bd then bd=d best=p end end end end end end return best end
-local WalkAngle=0
-local function SeedLoop(seedName) task.spawn(function() SetNoclip(true) SetSpeed() local hrp0=GetHRP() if hrp0 then WalkAngle=math.atan2(hrp0.CFrame.LookVector.X, hrp0.CFrame.LookVector.Z) end StatusLabel.Text="ينتقل كل 0.23 - "..seedName while SeedActive==seedName do SetSpeed() if IsInCar() then ExitCar() task.wait(0.5) continue end local node=FindSeedNode(seedName) if node then StatusLabel.Text="ينتقل كل 0.23 - لقى "..seedName.." ⚡" SetSpeed() WalkTo(node.Position+Vector3.new(2,0,2)) task.wait(0.3) PressAllPromptsNear(15) PressButtonByName("بذور") PressButtonByName("جمع") task.wait(0.5) else local hrp=GetHRP() if hrp then StatusLabel.Text="ينتقل كل 0.23 - يدور "..seedName.." في 25 كم ⚡" local dir=Vector3.new(math.sin(WalkAngle),0,math.cos(WalkAngle)) WalkTo(hrp.Position+dir*3000) if math.random(1,10)==1 then WalkAngle=WalkAngle+math.rad(math.random(-30,30)) end end task.wait(0.2) end task.wait(0.1) end SetNoclip(false) end) end
-local SeedToggles={} local function ShowSeeds() ClearContent() RightTitle.Text="🌰 بذور - 0.23 ⚡" RightDesc.Text="يمشي طوالي 25 كم - ينتقل كل 0.23"
- SeedToggles["ظلال"]=MakeToggle(Content,"🌑 ظلال - 350 - 0.23",0,SeedActive=="ظلال",function(on) if on then SeedActive="ظلال" SetSpeed() for k,t in pairs(SeedToggles) do if k~="ظلال" and k~="AFK" then t.Set(false,false) end end SeedLoop("ظلال") else if SeedActive=="ظلال" then SeedActive=nil SetNoclip(false) local hum=GetHum() if hum then hum.WalkSpeed=16 end end end end)
- SeedToggles["صحراء"]=MakeToggle(Content,"🏜️ صحراء - 350 - 0.23",55,SeedActive=="صحراء",function(on) if on then SeedActive="صحراء" SetSpeed() for k,t in pairs(SeedToggles) do if k~="صحراء" and k~="AFK" then t.Set(false,false) end end SeedLoop("صحراء") else if SeedActive=="صحراء" then SeedActive=nil SetNoclip(false) local hum=GetHum() if hum then hum.WalkSpeed=16 end end end end)
- SeedToggles["جليدي"]=MakeToggle(Content,"🐅 جليدي - 350 - 0.23",110,SeedActive=="جليدي",function(on) if on then SeedActive="جليدي" SetSpeed() for k,t in pairs(SeedToggles) do if k~="جليدي" and k~="AFK" then t.Set(false,false) end end SeedLoop("جليدي") else if SeedActive=="جليدي" then SeedActive=nil SetNoclip(false) local hum=GetHum() if hum then hum.WalkSpeed=16 end end end end)
- SeedToggles["ظلام"]=MakeToggle(Content,"🌚 ظلام - 350 - 0.23",165,SeedActive=="ظلام",function(on) if on then SeedActive="ظلام" SetSpeed() for k,t in pairs(SeedToggles) do if k~="ظلام" and k~="AFK" then t.Set(false,false) end end SeedLoop("ظلام") else if SeedActive=="ظلام" then SeedActive=nil SetNoclip(false) local hum=GetHum() if hum then hum.WalkSpeed=16 end end end end)
- SeedToggles["AFK"]=MakeToggle(Content,"💤 AFK",220,AFKOn,function(on) SetAFK(on) end) end
-local ModeToggles={} local function ShowFarm() ClearContent() RightTitle.Text="🌱 زرع / بيع" RightDesc.Text="اختر طريقة الطلوع اول" MakeToggle(Content,"💰 بيع تلقائي",0,AutoSellOn,function(on) AutoSellOn=on if on then AutoSellLoop() else StatusLabel.Text="الحالة: واقف" end end) ModeToggles["climb"]=MakeToggle(Content,"🌴 تسلق",55,ClimbMode=="climb",function(on) if on then ClimbMode="climb" ModeToggles["ladder"].Set(false,false) end end) ModeToggles["ladder"]=MakeToggle(Content,"🪜 سلالم",110,ClimbMode=="ladder",function(on) if on then ClimbMode="ladder" ModeToggles["climb"].Set(false,false) end end) MakeToggle(Content,"💤 AFK",165,AFKOn,function(on) SetAFK(on) end) MakeSmallBtn(Content,"📌 وزن",220,Color3.fromRGB(255,170,0),function() local hrp=GetHRP() if hrp then Save.Weigh=hrp.Position StatusLabel.Text="تم تثبيت الوزن ✅" end end) MakeSmallBtn(Content,"📦 تفريغ",265,Color3.fromRGB(255,100,0),function() local hrp=GetHRP() if hrp then Save.Empty=hrp.Position StatusLabel.Text="تم تثبيت التفريغ ✅" end end) end
-local function ShowAbout() ClearContent() RightTitle.Text="📜 تعريف" RightDesc.Text="907" local Lbl=Instance.new("TextLabel") Lbl.Size=UDim2.new(1,0,0,80) Lbl.Position=UDim2.new(0,0,0,0) Lbl.BackgroundColor3=Color3.fromRGB(15,40,70) Lbl.Text="907 ✨\nK" Lbl.TextColor3=Color3.new(1,1,1) Lbl.TextScaled=true Lbl.Font=Enum.Font.GothamBold Lbl.TextWrapped=true Lbl.Parent=Content Instance.new("UICorner",Lbl).CornerRadius=UDim.new(0,12) local CopyBtn=Instance.new("TextButton") CopyBtn.Size=UDim2.new(1,0,0,45) CopyBtn.Position=UDim2.new(0,0,0,90) CopyBtn.BackgroundColor3=Color3.fromRGB(88,101,242) CopyBtn.Text="📋 ديسكورد" CopyBtn.TextColor3=Color3.new(1,1,1) CopyBtn.TextScaled=true CopyBtn.Font=Enum.Font.GothamBold CopyBtn.Parent=Content Instance.new("UICorner",CopyBtn).CornerRadius=UDim.new(0,12) CopyBtn.MouseButton1Click:Connect(function() pcall(function() setclipboard(DISCORD_LINK) end) CopyBtn.Text="✅ تم النسخ!" task.wait(1.5) CopyBtn.Text="📋 ديسكورد" end) local LinkLbl=Instance.new("TextLabel") LinkLbl.Size=UDim2.new(1,0,0,25) LinkLbl.Position=UDim2.new(0,0,0,145) LinkLbl.BackgroundTransparency=1 LinkLbl.Text=DISCORD_LINK LinkLbl.TextColor3=Color3.fromRGB(180,240,255) LinkLbl.TextScaled=true LinkLbl.Font=Enum.Font.Gotham LinkLbl.Parent=Content MakeToggle(Content,"💤 AFK",180,AFKOn,function(on) SetAFK(on) end) end
-BtnAbout.MouseButton1Click:Connect(ShowAbout) BtnSeeds.MouseButton1Click:Connect(ShowSeeds) BtnFarm.MouseButton1Click:Connect(ShowFarm) Btn4.MouseButton1Click:Connect(function() ClearContent() RightTitle.Text="🔒 4" RightDesc.Text="قريباً..." end) Btn5.MouseButton1Click:Connect(function() ClearContent() RightTitle.Text="🔒 5" RightDesc.Text="قريباً..." end) Btn6.MouseButton1Click:Connect(function() ClearContent() RightTitle.Text="🔒 6" RightDesc.Text="قريباً..." end) ShowAbout() print("K Locked - 11 Dec 1PM")
+local function WalkTo(pos) local hum = GetHum() if not hum then return end hum:MoveTo(pos) local t0 = tick() while (GetHRP().Position - pos).Magnitude > 8 and tick() - t0 < 15 do if not IsRunning and SeedActive == nil then return end hum:MoveTo(pos) task.wait(0.1) end end
+local function FirePrompt(txt, dist) local hrp = GetHRP() for _, p in pairs(workspace:GetDescendants()) do if p:IsA("ProximityPrompt") then local full = (p.ActionText or "") .. " " .. (p.ObjectText or "") if full:find(txt) then local part = p.Parent local pp = part.Position if part:IsA("Model") then local main = part.PrimaryPart or part:FindFirstChildWhichIsA("BasePart") if main then pp = main.Position end end if pp and (pp - hrp.Position).Magnitude < (dist or 35) then pcall(function() p.HoldDuration = 0 fireproximityprompt(p) end) task.wait(0.5) return true end end end end return false end
+RunService.Stepped:Connect(function() local char = LocalPlayer.Character if char and (IsRunning or SeedActive) then for _, p in pairs(char:GetDescendants()) do if p:IsA("BasePart") then p.CanCollide = false end end end end)
+local function StopAll(reason) if IsRunning or SeedActive then IsRunning = false SeedActive = nil local hum = GetHum() if hum then hum.WalkSpeed = 16 hum:MoveTo(GetHRP().Position) end for _, t in pairs(SeedToggles) do if t and t.Set then pcall(function() t.Set(false,false) end) end end end end
+
+--// البذور
+local function DriveCar25Km(carSeat) local hum = GetHum() if not hum or not carSeat then return end carSeat:Sit(hum) task.wait(2) if not hum.SeatPart then return end local gasBtn = nil for _,v in pairs(LocalPlayer.PlayerGui:GetDescendants()) do if v:IsA("TextButton") or v:IsA("ImageButton") then local txt = v:IsA("TextButton") and (v.Text or "") or "" if txt:find("بنزين") or v.Name:find("Gas") then gasBtn = v break end end end if gasBtn then local x, y = gasBtn.AbsolutePosition.X + (gasBtn.AbsoluteSize.X / 2), gasBtn.AbsolutePosition.Y + (gasBtn.AbsoluteSize.Y / 2) pcall(function() VirtualInputManager:SendMouseButtonEvent(x, y, 0, true, game, 1) end) end local startPos = GetHRP().Position local carRoot = carSeat.Parent.PrimaryPart or carSeat.Parent:FindFirstChildWhichIsA("BasePart") while SeedActive do if hum.SeatPart and hum.SeatPart:IsA("VehicleSeat") then hum.SeatPart.Throttle = 1 end if carRoot then local dist = (carRoot.Position - startPos).Magnitude if dist >= FINAL_DISTANCE then break end end task.wait(0.2) end if gasBtn then local x, y = gasBtn.AbsolutePosition.X + (gasBtn.AbsoluteSize.X / 2), gasBtn.AbsolutePosition.Y + (gasBtn.AbsoluteSize.Y / 2) pcall(function() VirtualInputManager:SendMouseButtonEvent(x, y, 0, false, game, 1) end) end if hum.SeatPart then hum.Sit = false end end
+local function SeedLoop(seedName) task.spawn(function() if not Save.Car then return end WalkTo(Save.Car) task.wait(0.5) local bestSeat, bestDist = nil, 20 for _,v in pairs(workspace:GetDescendants()) do if v:IsA("VehicleSeat") then local d = (v.Position - Save.Car).Magnitude if d < bestDist then bestDist = d bestSeat = v end end end if bestSeat then if SeedActive then DriveCar25Km(bestSeat) end end if SeedActive then SeedActive = nil if SeedToggles[seedName] then SeedToggles[seedName].Set(false,false) end end end) end
+local function ShowSeeds() ClearContent() MakeBtn(Content, "📌 تثبيت مكان السيارة (قف عندها)", 0, GOLD, function() local hrp = GetHRP() if hrp then Save.Car = hrp.Position Title.Text = "KSA | تم تثبيت السيارة" end end) local function MakeSeedToggle(name, emoji, y) SeedToggles[name] = MakeToggle(Content, emoji.." "..name, y, SeedActive==name, function(on) if on then SeedActive=name for k,t in pairs(SeedToggles) do if k~=name then t.Set(false,false) end end SeedLoop(name) else if SeedActive==name then StopAll("إيقاف") end end end) end MakeSeedToggle("ظلال", "🌑", 50) MakeSeedToggle("صحراء", "🏜️", 95) MakeSeedToggle("جليدي", "🐅", 140) end
+
+--// البيع
+local function DriveToSeller() WalkTo(Save.Driver) task.wait(1) FirePrompt("قيادة", 20) task.wait(3) local gasBtn = nil for _, v in pairs(LocalPlayer.PlayerGui:GetDescendants()) do if v:IsA("TextButton") or v:IsA("ImageButton") then local txt = v:IsA("TextButton") and (v.Text or "") or "" if txt:find("بنزين") or v.Name:find("Gas") then gasBtn = v break end end end if gasBtn then local x, y = gasBtn.AbsolutePosition.X + (gasBtn.AbsoluteSize.X / 2), gasBtn.AbsolutePosition.Y + (gasBtn.AbsoluteSize.Y / 2) pcall(function() VirtualInputManager:SendMouseButtonEvent(x, y, 0, true, game, 1) end) local t0 = tick() while (GetHRP().Position - Save.Seller).Magnitude > 30 and tick() - t0 < 25 do if not IsRunning then break end task.wait(0.5) end pcall(function() VirtualInputManager:SendMouseButtonEvent(x, y, 0, false, game, 1) end) end local hum = GetHum() if hum and hum.SeatPart then hum.Jump = true end task.wait(2) end
+local function FarmLoop() local boxCount = 0 while boxCount < 8 and IsRunning do WalkTo(Save.Warehouse) task.wait(0.5) FirePrompt("خذ صندوق", 35) task.wait(1) WalkTo(Save.Trunk) task.wait(0.5) FirePrompt("فتح", 35) task.wait(1.5) FirePrompt("كرتون", 35) FirePrompt("ضع", 35) task.wait(1.5) boxCount = boxCount + 1 end if IsRunning then DriveToSeller() WalkTo(Save.Seller) task.wait(1) for i = 1, 5 do FirePrompt("بيع", 35) FirePrompt("تسليم", 35) task.wait(1) end end IsRunning = false end
+local function ShowFarm() ClearContent() MakeBtn(Content,"📌 1. تثبيت المستودع", 0, GOLD, function() local hrp=GetHRP() if hrp then Save.Warehouse=hrp.Position Title.Text = "KSA | تم تثبيت المستودع" end end) MakeBtn(Content,"📌 2. تثبيت الشنطة", 40, GOLD, function() local hrp=GetHRP() if hrp then Save.Trunk=hrp.Position Title.Text = "KSA | تم تثبيت الشنطة" end end) MakeBtn(Content,"📌 3. تثبيت البائع", 80, GOLD, function() local hrp=GetHRP() if hrp then Save.Seller=hrp.Position Title.Text = "KSA | تم تثبيت البائع" end end) MakeBtn(Content,"📌 4. تثبيت القيادة", 120, GOLD, function() local hrp=GetHRP() if hrp then Save.Driver=hrp.Position Title.Text = "KSA | تم تثبيت القيادة" end end) MakeBtn(Content,"🚀 ابدأ التحميل والبيع", 170, GOLD, function() if IsRunning or SeedActive then return end if not Save.Warehouse or not Save.Trunk or not Save.Seller or not Save.Driver then Title.Text = "KSA | ثبت الأماكن أول!" return end IsRunning = true task.spawn(FarmLoop) end) end
+
+--// التعريف
+local function ShowAbout() ClearContent() local TitleLbl = Instance.new("TextLabel") TitleLbl.Size = UDim2.new(1, 0, 0, 40) TitleLbl.BackgroundTransparency = 1 TitleLbl.Text = "مصمم ٩٠٧ (907)" TitleLbl.TextColor3 = GOLD TitleLbl.TextScaled = true TitleLbl.Font = Enum.Font.GothamBlack TitleLbl.Parent = Content local VerLbl = Instance.new("TextLabel") VerLbl.Size = UDim2.new(1, 0, 0, 25) VerLbl.Position = UDim2.new(0, 0, 0, 40) VerLbl.BackgroundTransparency = 1 VerLbl.Text = "النسخة الذهبية - V1.0" VerLbl.TextColor3 = Color3.fromRGB(200, 200, 200) VerLbl.TextScaled = true VerLbl.Font = Enum.Font.Gotham VerLbl.Parent = Content MakeBtn(Content, "💬 سيرفر KSA", 80, GOLD, function() pcall(function() setclipboard(DISCORD_LINK) end) Title.Text = "KSA | تم نسخ الرابط!" end) TimerLabel = Instance.new("TextLabel") TimerLabel.Size = UDim2.new(1, 0, 0, 30) TimerLabel.Position = UDim2.new(0, 0, 0, 130) TimerLabel.BackgroundTransparency = 1 TimerLabel.Text = "الوقت شغال ✅" TimerLabel.TextColor3 = GOLD TimerLabel.TextScaled = true TimerLabel.Font = Enum.Font.GothamBold TimerLabel.Parent = Content end
+
+MakeLeftBtn("📜 تعريف بالسكربت", 10, ShowAbout) MakeLeftBtn("🌰 بذور", 65, ShowSeeds) MakeLeftBtn("🌱 زرع / بيع حصاد", 120, ShowFarm) MakeLeftBtn("🔒 قريباً 4", 175, function() end) MakeLeftBtn("🔒 قريباً 5", 230, function() end) MakeLeftBtn("🔒 قريباً 6", 285, function() end)
+ShowAbout()
+print("KSA Golden Loaded - Unlocked & Expiry Set to Feb 2027")
